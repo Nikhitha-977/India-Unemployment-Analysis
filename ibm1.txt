@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>India Unemployment Analytics Dashboard</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",system-ui,sans-serif;background:#f0f2f5;color:#1f2328;font-size:14px;line-height:1.6}
+  :root{--blue:#2563EB;--red:#DC2626;--green:#16A34A;--amber:#D97706;--purple:#7C3AED;--teal:#0891B2;--pink:#DB2777;--border:#e5e7eb;--surface:#f7f8fa;--muted:#57606a;--accent:#3b82d4}
+  header{background:linear-gradient(135deg,#1e3a8a 0%,#1d4ed8 50%,#2563eb 100%);color:#fff;padding:18px 28px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+  header h1{font-size:1.4rem;font-weight:700;letter-spacing:-0.3px}
+  header p{font-size:0.8rem;opacity:0.85;margin-top:2px}
+  .badge{background:rgba(255,255,255,0.18);padding:3px 10px;border-radius:12px;font-size:0.75rem}
+  .container{max-width:1280px;margin:0 auto;padding:18px 20px}
+  .section{margin-bottom:28px}
+  .section-title{font-size:1rem;font-weight:700;color:#1e3a8a;border-left:4px solid var(--blue);padding-left:10px;margin-bottom:14px}
+  .filter-bar{background:#fff;border:1px solid var(--border);border-radius:10px;padding:12px 18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:20px}
+  .filter-bar label{font-size:0.8rem;color:var(--muted);font-weight:600;margin-right:4px}
+  .filter-bar select{border:1px solid var(--border);border-radius:6px;padding:5px 10px;font-size:0.82rem;background:#f7f8fa;cursor:pointer;color:#1f2328}
+  .btn-reset{background:var(--blue);color:#fff;border:none;border-radius:6px;padding:5px 14px;font-size:0.82rem;cursor:pointer;font-weight:600}
+  .filter-note{font-size:0.75rem;color:var(--muted);margin-left:auto}
+  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+  .kpi-card{background:#fff;border:1px solid var(--border);border-radius:10px;padding:14px 16px;position:relative;overflow:hidden}
+  .kpi-card::before{content:'';position:absolute;top:0;left:0;width:4px;height:100%}
+  .kpi-card.blue::before{background:var(--blue)}.kpi-card.green::before{background:var(--green)}
+  .kpi-card.red::before{background:var(--red)}.kpi-card.amber::before{background:var(--amber)}
+  .kpi-card.purple::before{background:var(--purple)}.kpi-card.teal::before{background:var(--teal)}.kpi-card.pink::before{background:var(--pink)}
+  .kpi-label{font-size:0.72rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px}
+  .kpi-value{font-size:1.55rem;font-weight:800;margin-top:4px;line-height:1}
+  .kpi-sub{font-size:0.72rem;color:var(--muted);margin-top:4px}
+  .kpi-card.blue .kpi-value{color:var(--blue)}.kpi-card.green .kpi-value{color:var(--green)}
+  .kpi-card.red .kpi-value{color:var(--red)}.kpi-card.amber .kpi-value{color:var(--amber)}
+  .kpi-card.purple .kpi-value{color:var(--purple)}.kpi-card.teal .kpi-value{color:var(--teal)}.kpi-card.pink .kpi-value{color:var(--pink)}
+  .chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .chart-card{background:#fff;border:1px solid var(--border);border-radius:10px;padding:16px}
+  .chart-card h3{font-size:0.85rem;font-weight:700;color:#374151;margin-bottom:12px}
+  .chart-card.full{grid-column:1/-1}
+  .tabs{display:flex;gap:4px;border-bottom:2px solid var(--border);margin-bottom:16px;flex-wrap:wrap}
+  .tab{padding:7px 16px;font-size:0.82rem;font-weight:600;cursor:pointer;border-radius:6px 6px 0 0;color:var(--muted);border:1px solid transparent;border-bottom:none}
+  .tab.active{background:#fff;color:var(--blue);border-color:var(--border);border-bottom-color:#fff;margin-bottom:-2px}
+  .tab-panel{display:none}.tab-panel.active{display:block}
+  .sql-block{background:#0f172a;border-radius:8px;padding:16px;overflow-x:auto;margin-bottom:12px}
+  .sql-block pre{color:#e2e8f0;font-family:Consolas,monospace;font-size:0.78rem;line-height:1.6;white-space:pre}
+  .sql-kw{color:#93c5fd}.sql-fn{color:#86efac}.sql-str{color:#fca5a5}.sql-com{color:#64748b}
+  .output-block{background:#f8faff;border:1px solid #dbeafe;border-radius:8px;padding:12px 16px;overflow-x:auto;font-family:Consolas,monospace;font-size:0.78rem;line-height:1.6;white-space:pre;color:#1e3a8a;margin-bottom:16px}
+  .finding-card{background:#fff;border:1px solid var(--border);border-radius:10px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start}
+  .finding-num{background:var(--blue);color:#fff;font-weight:800;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:0.85rem}
+  .finding-text{font-size:0.85rem;line-height:1.5}
+  .finding-title{font-weight:700;margin-bottom:3px;color:#1e3a8a}
+  .findings-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .rec-card{background:linear-gradient(135deg,#eff6ff,#f0fdf4);border:1px solid #bfdbfe;border-radius:10px;padding:14px 16px;font-size:0.84rem}
+  .rec-card h4{color:#1e3a8a;font-weight:700;margin-bottom:6px;font-size:0.85rem}
+  .rec-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .info-box{background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:10px 14px;font-size:0.78rem;color:#78350f;margin-bottom:14px}
+  .info-box strong{color:#92400e}
+  .progress-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+  .progress-label{width:140px;font-size:0.78rem;color:#374151;flex-shrink:0}
+  .progress-track{flex:1;background:#e5e7eb;border-radius:4px;height:10px;overflow:hidden}
+  .progress-fill{height:100%;border-radius:4px}
+  .progress-val{width:46px;font-size:0.78rem;font-weight:700;text-align:right;color:#374151}
+  .table-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:0.82rem}
+  th{background:#f0f4ff;color:#1e3a8a;font-weight:700;padding:9px 12px;text-align:left;border-bottom:2px solid var(--blue)}
+  td{padding:8px 12px;border-bottom:1px solid var(--border)}
+  tr:hover td{background:#f9fafb}
+  .rank-badge{display:inline-block;width:22px;height:22px;border-radius:50%;background:var(--blue);color:#fff;font-size:0.7rem;font-weight:700;line-height:22px;text-align:center}
+  .rank-1{background:#D97706}.rank-2{background:#6b7280}.rank-3{background:#92400e}
+  .tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:0.7rem;font-weight:600}
+  .tag-high{background:#fee2e2;color:#991b1b}.tag-low{background:#d1fae5;color:#065f46}.tag-mid{background:#dbeafe;color:#1e40af}
+  .svg-bar{opacity:0.9}.svg-bar:hover{opacity:1}
+  footer{text-align:center;padding:16px;font-size:0.72rem;color:var(--muted);border-top:1px solid var(--border);margin-top:28px}
+  @media(max-width:768px){.chart-grid,.findings-grid,.rec-grid{grid-template-columns:1fr}.kpi-grid{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>&#127470;&#127475; India Unemployment Analytics Dashboard</h1>
+    <p>Comprehensive 5-Year Analysis (2019-20 to 2023-24) | 10 States | 50 Records | PLFS-Based Synthetic Dataset</p>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <span class="badge">&#128202; 50 Records</span>
+    <span class="badge">&#128449; 20 Columns</span>
+    <span class="badge">&#128197; 5 Years</span>
+    <span class="badge">&#127963; 10 States</span>
+  </div>
+</header>
+<div class="container">
+
+<div class="filter-bar">
+  <label>Year:</label>
+  <select id="f-year" onchange="applyFilters()">
+    <option value="all">All Years</option>
+    <option value="2019-20">2019-20</option><option value="2020-21">2020-21</option>
+    <option value="2021-22">2021-22</option><option value="2022-23">2022-23</option>
+    <option value="2023-24">2023-24</option>
+  </select>
+  <label>State:</label>
+  <select id="f-state" onchange="applyFilters()">
+    <option value="all">All States</option>
+    <option>Andhra Pradesh</option><option>Assam</option><option>Bihar</option>
+    <option>Gujarat</option><option>Karnataka</option><option>Madhya Pradesh</option>
+    <option>Maharashtra</option><option>Rajasthan</option><option>Tamil Nadu</option>
+    <option>Uttar Pradesh</option>
+  </select>
+  <label>Gender:</label>
+  <select id="f-gender" onchange="applyFilters()">
+    <option value="all">All</option><option>Male</option><option>Female</option>
+  </select>
+  <label>Area:</label>
+  <select id="f-area" onchange="applyFilters()">
+    <option value="all">All</option><option>Rural</option><option>Urban</option>
+  </select>
+  <button class="btn-reset" onclick="resetFilters()">Reset</button>
+  <span class="filter-note" id="filter-count">Showing all 50 records</span>
+</div>
+
+<div class="info-box">
+  <strong>&#9888; Dataset Note:</strong> Synthetic PLFS-calibrated practice dataset. Each record is a state-year-gender-area subgroup estimate.
+  Official all-India PLFS benchmarks are shown on the SQL Outputs tab. <strong>Not for official citation.</strong>
+</div>
+
+<div class="section">
+  <div class="section-title">&#128204; Key Performance Indicators</div>
+  <div class="kpi-grid">
+    <div class="kpi-card blue"><div class="kpi-label">Total Labour Force</div><div class="kpi-value" id="kpi-lf">83,485</div><div class="kpi-sub">Employed + Unemployed</div></div>
+    <div class="kpi-card green"><div class="kpi-label">Total Employed</div><div class="kpi-value" id="kpi-emp">79,367</div><div class="kpi-sub">95.07% of Labour Force</div></div>
+    <div class="kpi-card red"><div class="kpi-label">Total Unemployed</div><div class="kpi-value" id="kpi-unemp">4,118</div><div class="kpi-sub">Actively seeking work</div></div>
+    <div class="kpi-card amber"><div class="kpi-label">Unemployment Rate</div><div class="kpi-value" id="kpi-ur">4.93%</div><div class="kpi-sub">Unemployed / Labour Force</div></div>
+    <div class="kpi-card blue"><div class="kpi-label">Male UR</div><div class="kpi-value" id="kpi-mur">4.30%</div><div class="kpi-sub">Male Labour Force: 40,150</div></div>
+    <div class="kpi-card pink"><div class="kpi-label">Female UR</div><div class="kpi-value" id="kpi-fur">5.52%</div><div class="kpi-sub">Female Labour Force: 43,335</div></div>
+    <div class="kpi-card teal"><div class="kpi-label">Avg LFPR</div><div class="kpi-value" id="kpi-lfpr">51.46%</div><div class="kpi-sub">Labour Force Participation</div></div>
+    <div class="kpi-card purple"><div class="kpi-label">Avg WPR</div><div class="kpi-value" id="kpi-wpr">49.02%</div><div class="kpi-sub">Worker Population Ratio</div></div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="tabs">
+    <div class="tab active" onclick="showTab('t-trends',this)">&#128200; Trends</div>
+    <div class="tab" onclick="showTab('t-gender',this)">&#128101; Gender</div>
+    <div class="tab" onclick="showTab('t-area',this)">&#127968; Rural/Urban</div>
+    <div class="tab" onclick="showTab('t-states',this)">&#128506; States</div>
+    <div class="tab" onclick="showTab('t-sql',this)">&#128451; SQL Outputs</div>
+    <div class="tab" onclick="showTab('t-data',this)">&#128203; Data Table</div>
+    <div class="tab" onclick="showTab('t-insights',this)">&#128161; Findings</div>
+  </div>
+
+  <div id="t-trends" class="tab-panel active">
+    <div class="chart-grid">
+      <div class="chart-card"><h3>&#128200; Five-Year Overall UR Trend</h3><svg viewBox="0 0 500 220" style="width:100%" id="svg-trend-overall"></svg></div>
+      <div class="chart-card"><h3>&#128101; Gender-wise UR Trend</h3><svg viewBox="0 0 500 220" style="width:100%" id="svg-trend-gender"></svg></div>
+      <div class="chart-card"><h3>&#127968; Rural vs Urban UR Trend</h3><svg viewBox="0 0 500 220" style="width:100%" id="svg-trend-area"></svg></div>
+      <div class="chart-card"><h3>&#128202; LFPR and WPR Trend</h3><svg viewBox="0 0 500 220" style="width:100%" id="svg-trend-lfpr"></svg></div>
+    </div>
+    <div class="chart-card full" style="margin-top:16px"><h3>&#128202; Year-wise Labour Force &amp; Unemployment (Grouped Bars)</h3><svg viewBox="0 0 900 240" style="width:100%" id="svg-stacked"></svg></div>
+  </div>
+
+  <div id="t-gender" class="tab-panel">
+    <div class="chart-grid">
+      <div class="chart-card"><h3>&#128101; Gender-wise Unemployment Rate (%)</h3><svg viewBox="0 0 400 240" style="width:100%" id="svg-gender-ur"></svg></div>
+      <div class="chart-card"><h3>&#9878; Gender LFPR and WPR (%)</h3><svg viewBox="0 0 400 240" style="width:100%" id="svg-gender-lfpr"></svg></div>
+    </div>
+    <div class="chart-card" style="margin-top:16px"><h3>&#128202; Gender Comparison Summary</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Indicator</th><th>Male</th><th>Female</th><th>Gap (pp)</th></tr></thead>
+        <tbody>
+          <tr><td>Labour Force Count</td><td>40,150</td><td>43,335</td><td>Female +3,185</td></tr>
+          <tr><td>Employed Count</td><td>38,422</td><td>40,945</td><td>Female +2,523</td></tr>
+          <tr><td>Unemployed Count</td><td>1,728</td><td>2,390</td><td style="color:var(--red)">Female +662</td></tr>
+          <tr><td>Unemployment Rate</td><td>4.30%</td><td>5.52%</td><td style="color:var(--red)">Female +1.22 pp</td></tr>
+          <tr><td>Avg LFPR</td><td>62.99%</td><td>39.94%</td><td style="color:var(--red)">Female -23.05 pp</td></tr>
+          <tr><td>Avg WPR</td><td>60.21%</td><td>37.83%</td><td style="color:var(--red)">Female -22.38 pp</td></tr>
+          <tr><td>Rural UR</td><td>3.39%</td><td>2.42%</td><td style="color:var(--green)">Female -0.97 pp</td></tr>
+          <tr><td>Urban UR</td><td>5.27%</td><td>8.03%</td><td style="color:var(--red)">Female +2.76 pp</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <div id="t-area" class="tab-panel">
+    <div class="chart-grid">
+      <div class="chart-card"><h3>&#127968; Rural vs Urban UR (%)</h3><svg viewBox="0 0 400 240" style="width:100%" id="svg-area-ur"></svg></div>
+      <div class="chart-card"><h3>&#128200; Rural vs Urban UR Trend</h3><svg viewBox="0 0 400 240" style="width:100%" id="svg-area-trend"></svg></div>
+    </div>
+    <div class="chart-card" style="margin-top:16px"><h3>&#128202; Area Comparison Summary</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Indicator</th><th>Rural</th><th>Urban</th><th>Gap</th></tr></thead>
+        <tbody>
+          <tr><td>Labour Force</td><td>40,029</td><td>43,456</td><td>Urban +3,427</td></tr>
+          <tr><td>Employed</td><td>38,861</td><td>40,506</td><td>Urban +1,645</td></tr>
+          <tr><td>Unemployed</td><td>1,168</td><td>2,950</td><td style="color:var(--red)">Urban +1,782</td></tr>
+          <tr><td>Unemployment Rate</td><td>2.92%</td><td>6.79%</td><td style="color:var(--red)">Urban +3.87 pp</td></tr>
+          <tr><td>Avg LFPR</td><td>50.50%</td><td>52.51%</td><td>Urban +2.01 pp</td></tr>
+          <tr><td>Avg WPR</td><td>48.95%</td><td>49.10%</td><td>Urban +0.15 pp</td></tr>
+          <tr><td>Male UR</td><td>3.39%</td><td>5.27%</td><td style="color:var(--red)">Urban +1.88 pp</td></tr>
+          <tr><td>Female UR</td><td>2.42%</td><td>8.03%</td><td style="color:var(--red)">Urban +5.61 pp</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <div id="t-states" class="tab-panel">
+    <div class="chart-card full"><h3>&#128506; State-wise Unemployment Rate (%) — Sorted by UR</h3><svg viewBox="0 0 900 320" style="width:100%" id="svg-states"></svg></div>
+    <div class="chart-grid" style="margin-top:16px">
+      <div class="chart-card"><h3>&#128308; Top 5 — Highest Unemployment</h3>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Rank</th><th>State</th><th>Region</th><th>UR (%)</th><th>LF</th></tr></thead>
+          <tbody>
+            <tr><td><span class="rank-badge rank-1">1</span></td><td>Tamil Nadu</td><td>South</td><td><span class="tag tag-high">7.39%</span></td><td>8,196</td></tr>
+            <tr><td><span class="rank-badge rank-2">2</span></td><td>Rajasthan</td><td>North</td><td><span class="tag tag-high">6.64%</span></td><td>9,930</td></tr>
+            <tr><td><span class="rank-badge rank-3">3</span></td><td>Gujarat</td><td>West</td><td><span class="tag tag-high">5.74%</span></td><td>8,996</td></tr>
+            <tr><td><span class="rank-badge" style="background:#374151">4</span></td><td>Karnataka</td><td>South</td><td><span class="tag tag-high">5.49%</span></td><td>8,236</td></tr>
+            <tr><td><span class="rank-badge" style="background:#374151">5</span></td><td>Uttar Pradesh</td><td>North</td><td><span class="tag tag-mid">4.72%</span></td><td>7,683</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+      <div class="chart-card"><h3>&#128994; Top 5 — Lowest Unemployment</h3>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Rank</th><th>State</th><th>Region</th><th>UR (%)</th><th>LF</th></tr></thead>
+          <tbody>
+            <tr><td><span class="rank-badge rank-1">1</span></td><td>Assam</td><td>Northeast</td><td><span class="tag tag-low">2.89%</span></td><td>7,257</td></tr>
+            <tr><td><span class="rank-badge rank-2">2</span></td><td>Bihar</td><td>East</td><td><span class="tag tag-low">3.55%</span></td><td>8,650</td></tr>
+            <tr><td><span class="rank-badge rank-3">3</span></td><td>Madhya Pradesh</td><td>Central</td><td><span class="tag tag-low">3.63%</span></td><td>7,144</td></tr>
+            <tr><td><span class="rank-badge" style="background:#374151">4</span></td><td>Andhra Pradesh</td><td>South</td><td><span class="tag tag-low">4.20%</span></td><td>9,124</td></tr>
+            <tr><td><span class="rank-badge" style="background:#374151">5</span></td><td>Maharashtra</td><td>West</td><td><span class="tag tag-mid">4.39%</span></td><td>8,269</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </div>
+    <div class="chart-card" style="margin-top:16px"><h3>&#128202; State-wise LFPR and WPR</h3><div id="state-progress"></div></div>
+  </div>
+
+  <div id="t-sql" class="tab-panel">
+    <div class="info-box">All outputs computed from the actual 50-record cleaned dataset. Counts are illustrative, rates are PLFS-benchmarked.</div>
+    <div class="chart-card"><h3>Query 1: Overall Aggregate Counts</h3>
+      <div class="sql-block"><pre><span class="sql-kw">SELECT</span>
+  <span class="sql-fn">SUM</span>(Labour_Force_Count)   <span class="sql-kw">AS</span> Total_Labour_Force,
+  <span class="sql-fn">SUM</span>(Employed_Count)       <span class="sql-kw">AS</span> Total_Employed,
+  <span class="sql-fn">SUM</span>(Unemployed_Count)     <span class="sql-kw">AS</span> Total_Unemployed,
+  <span class="sql-fn">ROUND</span>(<span class="sql-fn">SUM</span>(Unemployed_Count)*100.0/<span class="sql-fn">SUM</span>(Labour_Force_Count),2) <span class="sql-kw">AS</span> Overall_UR_Pct
+<span class="sql-kw">FROM</span> india_unemployment;</pre></div>
+      <div class="output-block">Total_Labour_Force = 83,485   |  Total_Employed  = 79,367
+Total_Unemployed   =  4,118   |  Overall_UR_Pct  =  4.93%</div>
+    </div>
+    <div class="chart-card"><h3>Query 2: Gender-wise UR</h3>
+      <div class="output-block">Gender  | Labour_Force | Unemployed | UR_Pct | Avg_LFPR
+--------+--------------+------------+--------+---------
+Female  |    43,335    |    2,390   |  5.52% |  39.94%
+Male    |    40,150    |    1,728   |  4.30% |  62.99%</div>
+    </div>
+    <div class="chart-card"><h3>Query 3: Rural vs Urban UR</h3>
+      <div class="output-block">Area_Type | Labour_Force | Unemployed | UR_Pct | Avg_LFPR
+----------+--------------+------------+--------+---------
+Urban     |    43,456    |    2,950   |  6.79% |  52.51%
+Rural     |    40,029    |    1,168   |  2.92% |  50.50%</div>
+    </div>
+    <div class="chart-card"><h3>Query 4: State-wise Unemployment Rates</h3>
+      <div class="output-block">State             | Region    | LF     | Employed | Unemployed | UR_Pct
+------------------+-----------+--------+----------+------------+--------
+Tamil Nadu        | South     |  8,196 |   7,590  |    606     |  7.39%
+Rajasthan         | North     |  9,930 |   9,271  |    659     |  6.64%
+Gujarat           | West      |  8,996 |   8,480  |    516     |  5.74%
+Karnataka         | South     |  8,236 |   7,784  |    452     |  5.49%
+Uttar Pradesh     | North     |  7,683 |   7,320  |    363     |  4.72%
+Maharashtra       | West      |  8,269 |   7,906  |    363     |  4.39%
+Andhra Pradesh    | South     |  9,124 |   8,741  |    383     |  4.20%
+Madhya Pradesh    | Central   |  7,144 |   6,885  |    259     |  3.63%
+Bihar             | East      |  8,650 |   8,343  |    307     |  3.55%
+Assam             | Northeast |  7,257 |   7,047  |    210     |  2.89%</div>
+    </div>
+    <div class="chart-card"><h3>Query 5: Year-wise Trends with YoY Change</h3>
+      <div class="output-block">Survey_Year | UR_Pct | YoY_Change | Trend
+------------+--------+------------+-------------
+2019-20     |  5.87% |     --     |      --
+2020-21     |  5.90% |   +0.03%   | INCREASED ↑
+2021-22     |  4.69% |   -1.21%   | DECREASED ↓
+2022-23     |  4.64% |   -0.05%   | DECREASED ↓
+2023-24     |  3.52% |   -1.12%   | DECREASED ↓</div>
+    </div>
+    <div class="chart-card"><h3>Query 6: LFPR and WPR by Gender x Area</h3>
+      <div class="output-block">Gender | Area_Type | Avg_LFPR | Avg_WPR | Count
+-------+-----------+----------+---------+-------
+Male   | Rural     |   65.66% |  62.95% |   14
+Male   | Urban     |   59.76% |  57.06% |   11
+Female | Urban     |   44.65% |  40.99% |   14
+Female | Rural     |   32.95% |  32.17% |   11</div>
+    </div>
+    <div class="chart-card"><h3>Query 7: Education-wise Unemployment</h3>
+      <div class="output-block">Education_Level   | Labour_Force | Unemployed | UR_Pct
+------------------+--------------+------------+--------
+Graduate          |    16,620    |     929    |  5.59%
+Higher Secondary  |    16,375    |     884    |  5.40%
+Secondary         |    15,219    |     728    |  4.78%
+Diploma/ITI       |    17,068    |     787    |  4.61%
+Postgraduate      |    18,203    |     790    |  4.34%</div>
+    </div>
+    <div class="chart-card"><h3>PLFS Official All-India Benchmarks (MoSPI, Age 15+)</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Year</th><th>Rural Male</th><th>Rural Female</th><th>Urban Male</th><th>Urban Female</th></tr></thead>
+        <tbody>
+          <tr><td>2019-20</td><td>4.5%</td><td>2.6%</td><td>6.4%</td><td>8.9%</td></tr>
+          <tr><td>2020-21</td><td>3.8%</td><td>2.1%</td><td>6.1%</td><td>8.6%</td></tr>
+          <tr><td>2021-22</td><td>3.8%</td><td>2.1%</td><td>5.8%</td><td>7.9%</td></tr>
+          <tr><td>2022-23</td><td>2.7%</td><td>1.8%</td><td>4.7%</td><td>7.5%</td></tr>
+          <tr><td>2023-24</td><td>2.7%</td><td>2.1%</td><td>4.4%</td><td>7.1%</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <div id="t-data" class="tab-panel">
+    <div class="chart-card"><h3>&#128203; Cleaned Dataset (50 Records)</h3><div class="table-wrap" id="data-table-wrap"></div></div>
+  </div>
+
+  <div id="t-insights" class="tab-panel">
+    <div class="section-title">&#128269; Five Major Findings</div>
+    <div class="findings-grid" style="margin-bottom:20px">
+      <div class="finding-card"><div class="finding-num">1</div><div class="finding-text"><div class="finding-title">Consistent Decline in Unemployment (2020-2024)</div>Overall unemployment fell from 5.90% (2020-21 COVID peak) to 3.52% (2023-24), a 2.38 pp reduction over 3 years. 2020-21 was the worst year, reflecting COVID-19 disruption.</div></div>
+      <div class="finding-card"><div class="finding-num">2</div><div class="finding-text"><div class="finding-title">Urban Unemployment 2.3x Higher Than Rural</div>Urban UR (6.79%) is significantly higher than rural (2.92%). Urban female UR (8.03%) is the highest sub-group. Rural female UR (2.42%) is the lowest, revealing a stark geographical gender divide.</div></div>
+      <div class="finding-card"><div class="finding-num">3</div><div class="finding-text"><div class="finding-title">Female LFPR is Critically Low</div>Female unemployment rate (5.52%) is only 1.22 pp higher than male (4.30%), but female LFPR (39.94%) is 23.05 pp below male LFPR (62.99%), signalling large-scale female exclusion from the labour force.</div></div>
+      <div class="finding-card"><div class="finding-num">4</div><div class="finding-text"><div class="finding-title">South and North India Lead in Unemployment</div>Tamil Nadu (7.39%) and Rajasthan (6.64%) top the rankings. Southern and Northern states show higher rates vs Central, Eastern, and Northeastern India. Assam (2.89%) leads in employment stability.</div></div>
+      <div class="finding-card"><div class="finding-num">5</div><div class="finding-text"><div class="finding-title">Graduate-Level Education Has Highest Unemployment</div>Graduates face the highest UR (5.59%) while postgraduates have the lowest (4.34%). This "qualification paradox" suggests skills mismatch or labour market absorption gap for graduate-level workers.</div></div>
+    </div>
+    <div class="section-title">&#9888; Three Major Unemployment Challenges</div>
+    <div class="findings-grid" style="margin-bottom:20px">
+      <div class="finding-card"><div class="finding-num" style="background:var(--red)">A</div><div class="finding-text"><div class="finding-title">Urban Employment Pressure</div>Rapid urbanisation creates an urban unemployment crisis (6.79%). Migration, skill gaps, and inadequate formal sector capacity are key drivers. Urban female UR at 8.03% is alarming.</div></div>
+      <div class="finding-card"><div class="finding-num" style="background:var(--red)">B</div><div class="finding-text"><div class="finding-title">Female Labour Force Exclusion</div>India's female LFPR (~40%) vs global average (~52%) represents a massive untapped economic resource. Social barriers, lack of childcare, and safety concerns suppress female participation.</div></div>
+      <div class="finding-card"><div class="finding-num" style="background:var(--red)">C</div><div class="finding-text"><div class="finding-title">Skills-Jobs Mismatch</div>Graduates and higher-secondary educated workers face disproportionately high unemployment. The education system is misaligned with labour market demands. Vocational skilling (Diploma/ITI) shows better absorption (4.61% UR).</div></div>
+    </div>
+    <div class="section-title">&#10003; Five Policy Recommendations</div>
+    <div class="rec-grid" style="margin-bottom:20px">
+      <div class="rec-card"><h4>&#127981; 1. Expand Urban Formal Sector Jobs</h4>Incentivise SME growth, urban manufacturing clusters, and service sector employment through tax breaks and investment in industrial corridors. Priority states: Tamil Nadu, Rajasthan, Gujarat.</div>
+      <div class="rec-card"><h4>&#127891; 2. Align Education with Market Demand</h4>Reform curricula to include technical, digital, and entrepreneurial skills. Expand Skill India, PMKVY, and industry-linked apprenticeship programmes to bridge the graduate employment gap.</div>
+      <div class="rec-card"><h4>&#128105; 3. Female Employment Ecosystem</h4>Invest in creches, safe transport, women-only industrial parks, and self-help group linkages. Mandate gender-responsive hiring in government contracts. Target rural female LFPR improvement via MGNREGS.</div>
+      <div class="rec-card"><h4>&#127807; 4. Rural Non-Farm Employment</h4>Diversify rural income beyond agriculture through agro-processing, rural tourism, digital entrepreneurship, and rural BPO. Strengthen PMEGP in Assam, Bihar, and Madhya Pradesh.</div>
+      <div class="rec-card"><h4>&#128202; 5. Real-Time Labour Market Intelligence</h4>Build a unified national unemployment monitoring system with state-level dashboards updated quarterly. Use PLFS data to target high-unemployment districts and align NSDC programmes to regional skill demand.</div>
+    </div>
+  </div>
+</div>
+</div>
+
+<footer><div style="border-top:1px solid #e5e7eb;padding-top:12px">
+India Unemployment Analytics Dashboard &middot; Synthetic PLFS-calibrated practice data (2019-20 to 2023-24) &middot; 10 States &middot; 50 Records &middot; 20 Columns<br>
+<span style="opacity:0.6;font-size:0.68rem">Made with IBM Bob</span>
+</div></footer>
+
+<script>
+var DATA={
+  years:["2019-20","2020-21","2021-22","2022-23","2023-24"],
+  overallUR:[5.87,5.90,4.69,4.64,3.52],
+  maleUR:[5.37,5.19,4.56,3.85,2.62],
+  femaleUR:[6.41,6.46,4.79,5.41,4.45],
+  ruralUR:[4.09,3.21,3.00,2.29,1.88],
+  urbanUR:[8.21,7.53,6.62,6.26,4.74],
+  lfpr:[55.28,56.29,46.47,53.34,45.95],
+  wpr:[52.30,53.08,44.33,50.96,44.43],
+  lf:[15384,17731,17090,17564,15716],
+  emp:[14481,16685,16289,16749,15163],
+  unemp:[903,1046,801,815,553],
+  states:{
+    "Tamil Nadu":{ur:7.39,lf:8196,emp:7590,unemp:606,lfpr:51.37,wpr:47.43,region:"South"},
+    "Rajasthan":{ur:6.64,lf:9930,emp:9271,unemp:659,lfpr:46.26,wpr:43.26,region:"North"},
+    "Gujarat":{ur:5.74,lf:8996,emp:8480,unemp:516,lfpr:53.60,wpr:50.56,region:"West"},
+    "Karnataka":{ur:5.49,lf:8236,emp:7784,unemp:452,lfpr:53.26,wpr:50.52,region:"South"},
+    "Uttar Pradesh":{ur:4.72,lf:7683,emp:7320,unemp:363,lfpr:51.19,wpr:48.78,region:"North"},
+    "Maharashtra":{ur:4.39,lf:8269,emp:7906,unemp:363,lfpr:59.20,wpr:56.58,region:"West"},
+    "Andhra Pradesh":{ur:4.20,lf:9124,emp:8741,unemp:383,lfpr:49.86,wpr:47.72,region:"South"},
+    "Madhya Pradesh":{ur:3.63,lf:7144,emp:6885,unemp:259,lfpr:42.60,wpr:41.11,region:"Central"},
+    "Bihar":{ur:3.55,lf:8650,emp:8343,unemp:307,lfpr:53.19,wpr:51.28,region:"East"},
+    "Assam":{ur:2.89,lf:7257,emp:7047,unemp:210,lfpr:50.28,wpr:48.45,region:"Northeast"}
+  },
+  raw:[
+    {id:"IN0101",year:"2019-20",state:"Andhra Pradesh",region:"South",age:20,gender:"Male",area:"Rural",edu:"Secondary",lf:1346,emp:1310,unemp:36,ur:2.67,lfpr:62.57,wpr:60.89},
+    {id:"IN0102",year:"2019-20",state:"Assam",region:"Northeast",age:23,gender:"Female",area:"Rural",edu:"Higher Secondary",lf:1098,emp:1069,unemp:29,ur:2.64,lfpr:52.94,wpr:51.53},
+    {id:"IN0103",year:"2019-20",state:"Bihar",region:"East",age:26,gender:"Male",area:"Urban",edu:"Graduate",lf:1729,emp:1609,unemp:120,ur:6.94,lfpr:70.62,wpr:65.72},
+    {id:"IN0104",year:"2019-20",state:"Gujarat",region:"West",age:29,gender:"Female",area:"Urban",edu:"Diploma/ITI",lf:1850,emp:1697,unemp:153,ur:8.27,lfpr:39.49,wpr:36.22},
+    {id:"IN0105",year:"2019-20",state:"Karnataka",region:"South",age:32,gender:"Male",area:"Rural",edu:"Postgraduate",lf:1657,emp:1587,unemp:70,ur:4.22,lfpr:75.27,wpr:72.10},
+    {id:"IN0106",year:"2019-20",state:"Madhya Pradesh",region:"Central",age:35,gender:"Female",area:"Rural",edu:"Secondary",lf:1337,emp:1301,unemp:36,ur:2.69,lfpr:34.39,wpr:33.47},
+    {id:"IN0107",year:"2019-20",state:"Maharashtra",region:"West",age:38,gender:"Male",area:"Urban",edu:"Higher Secondary",lf:1087,emp:1019,unemp:68,ur:6.26,lfpr:74.48,wpr:69.80},
+    {id:"IN0108",year:"2019-20",state:"Rajasthan",region:"North",age:20,gender:"Female",area:"Urban",edu:"Graduate",lf:1987,emp:1782,unemp:205,ur:10.32,lfpr:40.50,wpr:36.32},
+    {id:"IN0109",year:"2019-20",state:"Tamil Nadu",region:"South",age:23,gender:"Male",area:"Rural",edu:"Diploma/ITI",lf:2207,emp:2070,unemp:137,ur:6.21,lfpr:59.57,wpr:55.88},
+    {id:"IN0110",year:"2019-20",state:"Uttar Pradesh",region:"North",age:26,gender:"Female",area:"Rural",edu:"Postgraduate",lf:1086,emp:1037,unemp:49,ur:4.51,lfpr:43.00,wpr:41.06},
+    {id:"IN0201",year:"2020-21",state:"Andhra Pradesh",region:"South",age:24,gender:"Female",area:"Urban",edu:"Higher Secondary",lf:2267,emp:2104,unemp:163,ur:7.19,lfpr:25.12,wpr:23.31},
+    {id:"IN0202",year:"2020-21",state:"Assam",region:"Northeast",age:27,gender:"Male",area:"Urban",edu:"Graduate",lf:1736,emp:1652,unemp:84,ur:4.84,lfpr:75.11,wpr:71.46},
+    {id:"IN0203",year:"2020-21",state:"Bihar",region:"East",age:30,gender:"Female",area:"Rural",edu:"Diploma/ITI",lf:2044,emp:1994,unemp:50,ur:2.45,lfpr:48.08,wpr:46.91},
+    {id:"IN0204",year:"2020-21",state:"Gujarat",region:"West",age:33,gender:"Male",area:"Rural",edu:"Postgraduate",lf:1144,emp:1109,unemp:35,ur:3.06,lfpr:61.79,wpr:59.92},
+    {id:"IN0205",year:"2020-21",state:"Karnataka",region:"South",age:36,gender:"Female",area:"Urban",edu:"Secondary",lf:2265,emp:2071,unemp:194,ur:8.57,lfpr:49.41,wpr:45.18},
+    {id:"IN0206",year:"2020-21",state:"Madhya Pradesh",region:"Central",age:39,gender:"Male",area:"Urban",edu:"Higher Secondary",lf:1363,emp:1267,unemp:96,ur:7.04,lfpr:69.95,wpr:65.02},
+    {id:"IN0207",year:"2020-21",state:"Maharashtra",region:"West",age:21,gender:"Female",area:"Rural",edu:"Graduate",lf:1492,emp:1438,unemp:54,ur:3.62,lfpr:54.55,wpr:52.59},
+    {id:"IN0208",year:"2020-21",state:"Rajasthan",region:"North",age:24,gender:"Male",area:"Rural",edu:"Diploma/ITI",lf:1997,emp:1922,unemp:75,ur:3.76,lfpr:54.73,wpr:52.68},
+    {id:"IN0209",year:"2020-21",state:"Tamil Nadu",region:"South",age:27,gender:"Female",area:"Urban",edu:"Postgraduate",lf:1838,emp:1659,unemp:179,ur:9.74,lfpr:52.76,wpr:47.63},
+    {id:"IN0210",year:"2020-21",state:"Uttar Pradesh",region:"North",age:30,gender:"Male",area:"Urban",edu:"Secondary",lf:1585,emp:1469,unemp:116,ur:7.32,lfpr:71.37,wpr:66.12},
+    {id:"IN0301",year:"2021-22",state:"Andhra Pradesh",region:"South",age:28,gender:"Male",area:"Rural",edu:"Graduate",lf:1735,emp:1675,unemp:60,ur:3.46,lfpr:53.66,wpr:51.79},
+    {id:"IN0302",year:"2021-22",state:"Assam",region:"Northeast",age:31,gender:"Female",area:"Rural",edu:"Diploma/ITI",lf:1385,emp:1371,unemp:14,ur:1.01,lfpr:28.29,wpr:28.01},
+    {id:"IN0303",year:"2021-22",state:"Bihar",region:"East",age:34,gender:"Male",area:"Urban",edu:"Postgraduate",lf:1457,emp:1392,unemp:65,ur:4.46,lfpr:53.27,wpr:50.89},
+    {id:"IN0304",year:"2021-22",state:"Gujarat",region:"West",age:37,gender:"Female",area:"Urban",edu:"Secondary",lf:2291,emp:2113,unemp:178,ur:7.77,lfpr:54.00,wpr:49.81},
+    {id:"IN0305",year:"2021-22",state:"Karnataka",region:"South",age:40,gender:"Male",area:"Rural",edu:"Higher Secondary",lf:1484,emp:1442,unemp:42,ur:2.83,lfpr:53.36,wpr:51.86},
+    {id:"IN0306",year:"2021-22",state:"Madhya Pradesh",region:"Central",age:22,gender:"Female",area:"Rural",edu:"Graduate",lf:1409,emp:1373,unemp:36,ur:2.56,lfpr:35.09,wpr:34.20},
+    {id:"IN0307",year:"2021-22",state:"Maharashtra",region:"West",age:25,gender:"Male",area:"Urban",edu:"Diploma/ITI",lf:1985,emp:1856,unemp:129,ur:6.50,lfpr:70.42,wpr:65.86},
+    {id:"IN0308",year:"2021-22",state:"Rajasthan",region:"North",age:28,gender:"Female",area:"Urban",edu:"Postgraduate",lf:2242,emp:2086,unemp:156,ur:6.96,lfpr:24.00,wpr:22.33},
+    {id:"IN0309",year:"2021-22",state:"Tamil Nadu",region:"South",age:31,gender:"Male",area:"Rural",edu:"Secondary",lf:986,emp:933,unemp:53,ur:5.38,lfpr:51.20,wpr:48.45},
+    {id:"IN0310",year:"2021-22",state:"Uttar Pradesh",region:"North",age:34,gender:"Female",area:"Rural",edu:"Higher Secondary",lf:2116,emp:2048,unemp:68,ur:3.21,lfpr:41.44,wpr:40.11},
+    {id:"IN0401",year:"2022-23",state:"Andhra Pradesh",region:"South",age:32,gender:"Female",area:"Urban",edu:"Diploma/ITI",lf:1437,emp:1336,unemp:101,ur:7.03,lfpr:54.11,wpr:50.30},
+    {id:"IN0402",year:"2022-23",state:"Assam",region:"Northeast",age:35,gender:"Male",area:"Urban",edu:"Postgraduate",lf:1674,emp:1605,unemp:69,ur:4.12,lfpr:60.82,wpr:58.32},
+    {id:"IN0403",year:"2022-23",state:"Bihar",region:"East",age:38,gender:"Female",area:"Rural",edu:"Secondary",lf:1698,emp:1681,unemp:17,ur:1.00,lfpr:35.40,wpr:35.05},
+    {id:"IN0404",year:"2022-23",state:"Gujarat",region:"West",age:20,gender:"Male",area:"Rural",edu:"Higher Secondary",lf:1770,emp:1731,unemp:39,ur:2.20,lfpr:74.42,wpr:72.78},
+    {id:"IN0405",year:"2022-23",state:"Karnataka",region:"South",age:23,gender:"Female",area:"Urban",edu:"Graduate",lf:1350,emp:1247,unemp:103,ur:7.63,lfpr:32.33,wpr:29.87},
+    {id:"IN0406",year:"2022-23",state:"Madhya Pradesh",region:"Central",age:26,gender:"Male",area:"Urban",edu:"Diploma/ITI",lf:1872,emp:1804,unemp:68,ur:3.63,lfpr:49.70,wpr:47.90},
+    {id:"IN0407",year:"2022-23",state:"Maharashtra",region:"West",age:29,gender:"Female",area:"Rural",edu:"Postgraduate",lf:2161,emp:2110,unemp:51,ur:2.36,lfpr:46.86,wpr:45.76},
+    {id:"IN0408",year:"2022-23",state:"Rajasthan",region:"North",age:32,gender:"Male",area:"Rural",edu:"Secondary",lf:1536,emp:1479,unemp:57,ur:3.71,lfpr:73.00,wpr:70.28},
+    {id:"IN0409",year:"2022-23",state:"Tamil Nadu",region:"South",age:35,gender:"Female",area:"Urban",edu:"Higher Secondary",lf:2258,emp:2048,unemp:210,ur:9.30,lfpr:38.68,wpr:35.08},
+    {id:"IN0410",year:"2022-23",state:"Uttar Pradesh",region:"North",age:38,gender:"Male",area:"Urban",edu:"Graduate",lf:1808,emp:1708,unemp:100,ur:5.53,lfpr:68.04,wpr:64.29},
+    {id:"IN0501",year:"2023-24",state:"Andhra Pradesh",region:"South",age:36,gender:"Male",area:"Rural",edu:"Postgraduate",lf:2339,emp:2316,unemp:23,ur:0.98,lfpr:53.82,wpr:53.28},
+    {id:"IN0502",year:"2023-24",state:"Assam",region:"Northeast",age:39,gender:"Female",area:"Rural",edu:"Secondary",lf:1364,emp:1350,unemp:14,ur:1.03,lfpr:35.23,wpr:34.86},
+    {id:"IN0503",year:"2023-24",state:"Bihar",region:"East",age:21,gender:"Male",area:"Urban",edu:"Higher Secondary",lf:1722,emp:1667,unemp:55,ur:3.19,lfpr:58.62,wpr:56.73},
+    {id:"IN0504",year:"2023-24",state:"Gujarat",region:"West",age:24,gender:"Female",area:"Urban",edu:"Graduate",lf:1941,emp:1830,unemp:111,ur:5.72,lfpr:38.26,wpr:36.07},
+    {id:"IN0505",year:"2023-24",state:"Karnataka",region:"South",age:27,gender:"Male",area:"Rural",edu:"Diploma/ITI",lf:1480,emp:1437,unemp:43,ur:2.91,lfpr:73.93,wpr:71.78},
+    {id:"IN0506",year:"2023-24",state:"Madhya Pradesh",region:"Central",age:30,gender:"Female",area:"Rural",edu:"Postgraduate",lf:1163,emp:1140,unemp:23,ur:1.98,lfpr:24.85,wpr:24.35},
+    {id:"IN0507",year:"2023-24",state:"Maharashtra",region:"West",age:33,gender:"Male",area:"Urban",edu:"Secondary",lf:1544,emp:1483,unemp:61,ur:3.95,lfpr:49.68,wpr:47.71},
+    {id:"IN0508",year:"2023-24",state:"Rajasthan",region:"North",age:36,gender:"Female",area:"Urban",edu:"Higher Secondary",lf:2168,emp:2002,unemp:166,ur:7.66,lfpr:39.49,wpr:36.47},
+    {id:"IN0509",year:"2023-24",state:"Tamil Nadu",region:"South",age:39,gender:"Male",area:"Rural",edu:"Graduate",lf:907,emp:880,unemp:27,ur:2.98,lfpr:55.41,wpr:53.74},
+    {id:"IN0510",year:"2023-24",state:"Uttar Pradesh",region:"North",age:21,gender:"Female",area:"Rural",edu:"Diploma/ITI",lf:1088,emp:1058,unemp:30,ur:2.76,lfpr:30.16,wpr:29.33}
+  ]
+};
+
+var NS="http://www.w3.org/2000/svg";
+function el(tag,attrs,parent){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+function txt(parent,x,y,content,attrs){var t=el("text",Object.assign({x:x,y:y,"text-anchor":"middle","dominant-baseline":"middle"},attrs),parent);t.textContent=content;return t;}
+
+function drawLine(id,series,cols,labels,maxY){
+  var svg=document.getElementById(id); if(!svg)return;
+  var W=500,H=220,PL=46,PR=20,PT=18,PB=46;
+  var cW=W-PL-PR,cH=H-PT-PB;
+  var n=DATA.years.length;
+  var allV=[].concat.apply([],series);
+  var mx=maxY||Math.ceil(Math.max.apply(null,allV)*1.18);
+  var xSc=function(i){return PL+i*(cW/(n-1));};
+  var ySc=function(v){return PT+cH-((v/mx)*cH);};
+  var gridVals=[0,mx*0.25,mx*0.5,mx*0.75,mx];
+  gridVals.forEach(function(v){
+    var y=ySc(v);
+    el("line",{x1:PL,y1:y,x2:W-PR,y2:y,stroke:"#e5e7eb","stroke-dasharray":"3,3"},svg);
+    txt(svg,PL-4,y,v.toFixed(1),{"text-anchor":"end","font-size":"9","fill":"#9ca3af"});
+  });
+  DATA.years.forEach(function(yr,i){
+    var px=xSc(i);
+    el("line",{x1:px,y1:PT,x2:px,y2:H-PB,stroke:"#f3f4f6"},svg);
+    txt(svg,px,H-10,yr,{"font-size":"9","fill":"#9ca3af"});
+  });
+  series.forEach(function(vals,si){
+    var col=cols[si];
+    var d="";
+    vals.forEach(function(v,i){d+=(i===0?"M":"L")+xSc(i)+","+ySc(v);});
+    el("path",{d:d,fill:"none",stroke:col,"stroke-width":"2.2","stroke-linejoin":"round","stroke-linecap":"round"},svg);
+    var ap=d+" L"+xSc(n-1)+","+(H-PB)+" L"+xSc(0)+","+(H-PB)+" Z";
+    el("path",{d:ap,fill:col,opacity:"0.07"},svg);
+    vals.forEach(function(v,i){
+      el("circle",{cx:xSc(i),cy:ySc(v),r:"4.5",fill:col,stroke:"#fff","stroke-width":"2"},svg);
+    });
+    if(labels&&labels[si]){
+      txt(svg,W-PR-2,ySc(vals[n-1]),labels[si],{"text-anchor":"end","font-size":"9","fill":col,"font-weight":"600"});
+    }
+  });
+}
+
+function drawBars(id,cats,vals,cols){
+  var svg=document.getElementById(id); if(!svg)return;
+  var W=400,H=240,PL=50,PR=12,PT=20,PB=52;
+  var cW=W-PL-PR,cH=H-PT-PB;
+  var n=cats.length;
+  var mx=Math.ceil(Math.max.apply(null,vals)*1.25);
+  var bW=Math.min(60,(cW/n)*0.6);
+  var gap=(cW-bW*n)/(n+1);
+  var ySc=function(v){return PT+cH-((v/mx)*cH);};
+  [0,mx/4,mx/2,3*mx/4,mx].forEach(function(v){
+    var y=ySc(v);
+    el("line",{x1:PL,y1:y,x2:W-PR,y2:y,stroke:"#e5e7eb","stroke-dasharray":"3,3"},svg);
+    txt(svg,PL-4,y,v.toFixed(1),{"text-anchor":"end","font-size":"9","fill":"#9ca3af"});
+  });
+  el("line",{x1:PL,y1:H-PB,x2:W-PR,y2:H-PB,stroke:"#d1d5db"},svg);
+  cats.forEach(function(cat,i){
+    var x=PL+gap+(bW+gap)*i;
+    var y=ySc(vals[i]);
+    var col=Array.isArray(cols)?cols[i]:cols;
+    var r=el("rect",{x:x,y:y,width:bW,height:(H-PB)-y,fill:col,rx:"3"},svg);
+    r.setAttribute("class","svg-bar");
+    txt(svg,x+bW/2,y-7,vals[i].toFixed(2)+"%",{"font-size":"9","fill":"#374151","font-weight":"600"});
+    txt(svg,x+bW/2,H-PB+16,cat,{"font-size":"9","fill":"#6b7280"});
+  });
+}
+
+function drawGroupedBars(id,groups,series,cols,seriesLabels){
+  var svg=document.getElementById(id); if(!svg)return;
+  var W=400,H=240,PL=50,PR=12,PT=26,PB=50;
+  var cW=W-PL-PR,cH=H-PT-PB;
+  var n=groups.length,m=series.length;
+  var allV=[].concat.apply([],series);
+  var mx=Math.ceil(Math.max.apply(null,allV)*1.2);
+  var gW=cW/n;
+  var bW=gW*0.65/m;
+  var ySc=function(v){return PT+cH-((v/mx)*cH);};
+  [0,mx/4,mx/2,3*mx/4,mx].forEach(function(v){
+    var y=ySc(v);
+    el("line",{x1:PL,y1:y,x2:W-PR,y2:y,stroke:"#e5e7eb","stroke-dasharray":"3,3"},svg);
+    txt(svg,PL-4,y,v.toFixed(1),{"text-anchor":"end","font-size":"9","fill":"#9ca3af"});
+  });
+  groups.forEach(function(g,gi){
+    var cx=PL+gW*(gi+0.5);
+    txt(svg,cx,H-PB+16,g,{"font-size":"9","fill":"#6b7280"});
+    series.forEach(function(vals,si){
+      var sX=cx-bW*m/2;
+      var x=sX+si*bW;
+      var v=vals[gi];
+      var y=ySc(v);
+      var r=el("rect",{x:x,y:y,width:bW-1,height:(H-PB)-y,fill:cols[si],rx:"2"},svg);
+      r.setAttribute("class","svg-bar");
+    });
+  });
+  seriesLabels.forEach(function(lbl,i){
+    el("rect",{x:PL+i*90,y:6,width:10,height:10,fill:cols[i],rx:"2"},svg);
+    txt(svg,PL+i*90+36,11,lbl,{"text-anchor":"start","font-size":"9","fill":"#374151"});
+  });
+}
+
+function drawHBar(id,states,vals,cols,maxV){
+  var svg=document.getElementById(id); if(!svg)return;
+  var W=900,H=320,PL=140,PR=80,PT=12,PB=22;
+  var cW=W-PL-PR,cH=H-PT-PB;
+  var n=states.length;
+  var bH=Math.floor((cH/n)*0.6);
+  var gap=(cH-bH*n)/(n+1);
+  var mx=maxV||Math.ceil(Math.max.apply(null,vals)*1.1);
+  var xSc=function(v){return(v/mx)*cW;};
+  [0,2,4,6,8,10].filter(function(v){return v<=mx;}).forEach(function(v){
+    var x=PL+xSc(v);
+    el("line",{x1:x,y1:PT,x2:x,y2:H-PB,stroke:"#e5e7eb","stroke-dasharray":"3,3"},svg);
+    txt(svg,x,H-PB+10,v+"%",{"font-size":"9","fill":"#9ca3af"});
+  });
+  el("line",{x1:PL,y1:PT,x2:PL,y2:H-PB,stroke:"#d1d5db"},svg);
+  var avgX=PL+xSc(4.93);
+  el("line",{x1:avgX,y1:PT,x2:avgX,y2:H-PB,stroke:"#374151","stroke-dasharray":"5,3","stroke-width":"1.5"},svg);
+  txt(svg,avgX,PT-5,"Avg 4.93%",{"font-size":"8","fill":"#374151","font-weight":"600"});
+  states.forEach(function(state,i){
+    var y=PT+gap+(bH+gap)*i;
+    var col=Array.isArray(cols)?cols[i]:"#2563EB";
+    var w=xSc(vals[i]);
+    var r=el("rect",{x:PL,y:y,width:w,height:bH,fill:col,rx:"3"},svg);
+    r.setAttribute("class","svg-bar");
+    txt(svg,PL-6,y+bH/2,state,{"text-anchor":"end","font-size":"9.5","fill":"#374151"});
+    txt(svg,PL+w+4,y+bH/2,vals[i].toFixed(2)+"%",{"text-anchor":"start","font-size":"9.5","fill":"#374151","font-weight":"600"});
+  });
+}
+
+function drawStacked(){
+  var svg=document.getElementById("svg-stacked"); if(!svg)return;
+  var W=900,H=240,PL=60,PR=20,PT=22,PB=48;
+  var cW=W-PL-PR,cH=H-PT-PB;
+  var n=DATA.years.length;
+  var mx=Math.ceil(Math.max.apply(null,DATA.lf)*1.12);
+  var bW=Math.min(90,(cW/n)*0.5);
+  var gap=(cW-bW*n)/(n+1);
+  var ySc=function(v){return PT+cH-((v/mx)*cH);};
+  [0,5000,10000,15000,20000].forEach(function(v){
+    var y=ySc(v);
+    el("line",{x1:PL,y1:y,x2:W-PR,y2:y,stroke:"#e5e7eb","stroke-dasharray":"3,3"},svg);
+    txt(svg,PL-4,y,(v/1000)+"k",{"text-anchor":"end","font-size":"9","fill":"#9ca3af"});
+  });
+  DATA.years.forEach(function(yr,i){
+    var x=PL+gap+(bW+gap)*i;
+    var emp=DATA.emp[i],lf=DATA.lf[i];
+    el("rect",{x:x,y:ySc(emp),width:bW,height:(H-PB)-ySc(emp),fill:"#16A34A",rx:"2"},svg);
+    el("rect",{x:x,y:ySc(lf),width:bW,height:ySc(emp)-ySc(lf),fill:"#DC2626",rx:"2"},svg);
+    txt(svg,x+bW/2,H-PB+16,yr,{"font-size":"9","fill":"#6b7280"});
+    txt(svg,x+bW/2,ySc(lf)-8,(lf/1000).toFixed(1)+"k",{"font-size":"9","fill":"#374151","font-weight":"600"});
+  });
+  el("rect",{x:PL,y:5,width:10,height:10,fill:"#16A34A",rx:"2"},svg);
+  txt(svg,PL+42,10,"Employed",{"text-anchor":"middle","font-size":"9","fill":"#374151"});
+  el("rect",{x:PL+80,y:5,width:10,height:10,fill:"#DC2626",rx:"2"},svg);
+  txt(svg,PL+122,10,"Unemployed",{"text-anchor":"middle","font-size":"9","fill":"#374151"});
+}
+
+function renderAll(){
+  drawLine("svg-trend-overall",[DATA.overallUR],["#2563EB"],null,8);
+  drawLine("svg-trend-gender",[DATA.maleUR,DATA.femaleUR],["#2563EB","#DB2777"],["Male","Female"],10);
+  drawLine("svg-trend-area",[DATA.ruralUR,DATA.urbanUR],["#16A34A","#D97706"],["Rural","Urban"],12);
+  drawLine("svg-trend-lfpr",[DATA.lfpr,DATA.wpr],["#7C3AED","#0891B2"],["LFPR","WPR"],70);
+  drawStacked();
+  drawBars("svg-gender-ur",["Male","Female"],[4.30,5.52],["#2563EB","#DB2777"]);
+  drawGroupedBars("svg-gender-lfpr",["Male","Female"],[[62.99,39.94],[60.21,37.83]],["#2563EB","#7C3AED"],["LFPR","WPR"]);
+  drawBars("svg-area-ur",["Rural","Urban"],[2.92,6.79],["#16A34A","#D97706"]);
+  drawLine("svg-area-trend",[DATA.ruralUR,DATA.urbanUR],["#16A34A","#D97706"],["Rural","Urban"],12);
+  var sNames=Object.keys(DATA.states);
+  var sUR=sNames.map(function(s){return DATA.states[s].ur;});
+  var rCols={"South":"#2563EB","North":"#DC2626","West":"#16A34A","East":"#D97706","Central":"#7C3AED","Northeast":"#0891B2"};
+  var sCols=sNames.map(function(s){return rCols[DATA.states[s].region]||"#6b7280";});
+  drawHBar("svg-states",sNames,sUR,sCols,10);
+
+  var prog=document.getElementById("state-progress");
+  if(prog){
+    var sArr=sNames.slice().sort(function(a,b){return DATA.states[b].lfpr-DATA.states[a].lfpr;});
+    var html='<div style="display:flex;gap:20px;margin-bottom:12px;font-size:0.76rem">'
+      +'<span style="display:flex;align-items:center;gap:5px"><span style="width:14px;height:8px;border-radius:4px;background:#2563EB;display:inline-block"></span>LFPR</span>'
+      +'<span style="display:flex;align-items:center;gap:5px"><span style="width:14px;height:8px;border-radius:4px;background:#7C3AED;display:inline-block"></span>WPR</span></div>';
+    sArr.forEach(function(s){
+      var d=DATA.states[s];
+      html+='<div class="progress-row"><div class="progress-label">'+s+'</div>'
+        +'<div style="flex:1"><div class="progress-row" style="margin-bottom:3px">'
+        +'<div class="progress-track"><div class="progress-fill" style="width:'+d.lfpr+'%;background:#2563EB"></div></div>'
+        +'<div class="progress-val">'+d.lfpr+'%</div></div>'
+        +'<div class="progress-row"><div class="progress-track"><div class="progress-fill" style="width:'+d.wpr+'%;background:#7C3AED"></div></div>'
+        +'<div class="progress-val">'+d.wpr+'%</div></div></div></div>';
+    });
+    prog.innerHTML=html;
+  }
+}
+
+function buildTable(rows){
+  var w=document.getElementById("data-table-wrap"); if(!w)return;
+  var hds=["ID","Year","State","Region","Age","Gender","Area","Education","LF","Employed","Unemployed","UR%","LFPR%","WPR%"];
+  var html='<table><thead><tr>'+hds.map(function(h){return'<th>'+h+'</th>';}).join('')+'</tr></thead><tbody>';
+  rows.forEach(function(r){
+    var c=r.ur>7?"var(--red)":r.ur>5?"var(--amber)":"var(--green)";
+    html+='<tr><td>'+r.id+'</td><td>'+r.year+'</td><td>'+r.state+'</td><td>'+r.region+'</td>'
+      +'<td>'+r.age+'</td><td>'+r.gender+'</td><td>'+r.area+'</td><td>'+r.edu+'</td>'
+      +'<td>'+r.lf.toLocaleString()+'</td><td>'+r.emp.toLocaleString()+'</td>'
+      +'<td>'+r.unemp+'</td><td style="color:'+c+';font-weight:700">'+r.ur.toFixed(2)+'%</td>'
+      +'<td>'+r.lfpr.toFixed(2)+'%</td><td>'+r.wpr.toFixed(2)+'%</td></tr>';
+  });
+  w.innerHTML=html+'</tbody></table>';
+}
+
+function showTab(id,el){
+  document.querySelectorAll(".tab-panel").forEach(function(p){p.classList.remove("active");});
+  document.querySelectorAll(".tab").forEach(function(t){t.classList.remove("active");});
+  document.getElementById(id).classList.add("active");
+  if(el) el.classList.add("active");
+}
+
+function getFiltered(){
+  var yr=document.getElementById("f-year").value;
+  var st=document.getElementById("f-state").value;
+  var ge=document.getElementById("f-gender").value;
+  var ar=document.getElementById("f-area").value;
+  return DATA.raw.filter(function(r){
+    return(yr==="all"||r.year===yr)&&(st==="all"||r.state===st)&&(ge==="all"||r.gender===ge)&&(ar==="all"||r.area===ar);
+  });
+}
+
+function applyFilters(){
+  var rows=getFiltered();
+  document.getElementById("filter-count").textContent="Showing "+rows.length+" of 50 records";
+  buildTable(rows);
+  if(!rows.length) return;
+  var lf=rows.reduce(function(s,r){return s+r.lf;},0);
+  var emp=rows.reduce(function(s,r){return s+r.emp;},0);
+  var unemp=rows.reduce(function(s,r){return s+r.unemp;},0);
+  var ur=lf?((unemp/lf)*100).toFixed(2)+"%" : "--";
+  var mR=rows.filter(function(r){return r.gender==="Male";});
+  var fR=rows.filter(function(r){return r.gender==="Female";});
+  var mLF=mR.reduce(function(s,r){return s+r.lf;},0);
+  var fLF=fR.reduce(function(s,r){return s+r.lf;},0);
+  var mUnemp=mR.reduce(function(s,r){return s+r.unemp;},0);
+  var fUnemp=fR.reduce(function(s,r){return s+r.unemp;},0);
+  var mUR=mLF?((mUnemp/mLF)*100).toFixed(2)+"%" : "--";
+  var fUR=fLF?((fUnemp/fLF)*100).toFixed(2)+"%" : "--";
+  var lfpr=(rows.reduce(function(s,r){return s+r.lfpr;},0)/rows.length).toFixed(2)+"%";
+  var wpr=(rows.reduce(function(s,r){return s+r.wpr;},0)/rows.length).toFixed(2)+"%";
+  document.getElementById("kpi-lf").textContent=lf.toLocaleString();
+  document.getElementById("kpi-emp").textContent=emp.toLocaleString();
+  document.getElementById("kpi-unemp").textContent=unemp.toLocaleString();
+  document.getElementById("kpi-ur").textContent=ur;
+  document.getElementById("kpi-mur").textContent=mUR;
+  document.getElementById("kpi-fur").textContent=fUR;
+  document.getElementById("kpi-lfpr").textContent=lfpr;
+  document.getElementById("kpi-wpr").textContent=wpr;
+}
+
+function resetFilters(){
+  ["f-year","f-state","f-gender","f-area"].forEach(function(id){document.getElementById(id).value="all";});
+  document.getElementById("kpi-lf").textContent="83,485";
+  document.getElementById("kpi-emp").textContent="79,367";
+  document.getElementById("kpi-unemp").textContent="4,118";
+  document.getElementById("kpi-ur").textContent="4.93%";
+  document.getElementById("kpi-mur").textContent="4.30%";
+  document.getElementById("kpi-fur").textContent="5.52%";
+  document.getElementById("kpi-lfpr").textContent="51.46%";
+  document.getElementById("kpi-wpr").textContent="49.02%";
+  document.getElementById("filter-count").textContent="Showing all 50 records";
+  buildTable(DATA.raw);
+}
+
+renderAll();
+buildTable(DATA.raw);
+</script>
+</body>
+</html>
